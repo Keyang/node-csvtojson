@@ -54,4 +54,21 @@ describe("Converter error handling", function() {
     });
     rs.pipe(conv);
   });
+
+  it("should reject the conversion promise with the original column parser error", function() {
+    const reason = new Error("unknown category");
+    const conv = new Converter({ colParser: { category: () => { throw reason; } } });
+    return Promise.resolve(conv.fromString("category\nblue\n")).then(
+      () => assert.fail("conversion unexpectedly fulfilled"),
+      (err) => assert.strictEqual(err, reason)
+    );
+  });
+
+  it("should reject the conversion promise on a checked column-count mismatch", function() {
+    const conv = new Converter({ checkColumn: true });
+    return Promise.resolve(conv.fromString("name,count\nblue,1\ngreen,2,3\n")).then(
+      () => assert.fail("conversion unexpectedly fulfilled"),
+      (err) => assert.strictEqual(err.err, "column_mismatched")
+    );
+  });
 });
