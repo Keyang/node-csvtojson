@@ -145,12 +145,16 @@ var Converter = /** @class */ (function (_super) {
         }, function (error) {
             _this.runtime.hasError = true;
             _this.runtime.error = error;
-            _this.emit("error", error);
-            cb();
+            cb(error);
         });
     };
     Converter.prototype._flush = function (cb) {
         var _this = this;
+        // Older stream implementations can still flush after a failed write.
+        if (this.runtime.hasError) {
+            cb();
+            return;
+        }
         this.processor.flush()
             .then(function (data) {
             if (data.length > 0) {

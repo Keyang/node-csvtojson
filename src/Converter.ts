@@ -122,11 +122,15 @@ export class Converter extends Transform implements PromiseLike<any[]> {
       }, (error) => {
         this.runtime.hasError = true;
         this.runtime.error = error;
-        this.emit("error", error);
-        cb();
+        cb(error);
       });
   }
   _flush(cb: Function) {
+    // Older stream implementations can still flush after a failed write.
+    if (this.runtime.hasError) {
+      cb();
+      return;
+    }
     this.processor.flush()
       .then((data) => {
         if (data.length > 0) {
